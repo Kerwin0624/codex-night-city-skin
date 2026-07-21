@@ -1,0 +1,456 @@
+/* NIGHT CITY HUD START */
+/* Local user override: dark transparent glass over the active real wallpaper. */
+html.codex-dream-skin {
+  --nc-cyan: #00f0ff;
+  --nc-cyan-soft: #75f8ff;
+  --nc-pink: #ff2f8f;
+  --nc-red: #ff493f;
+  --nc-main-alpha: .34;
+  --nc-sidebar-alpha: .46;
+  --nc-card-alpha: .42;
+  --nc-composer-alpha: .58;
+  --nc-code-alpha: .70;
+  --nc-utility-alpha: .24;
+  --nc-sticky-alpha: .36;
+  --nc-tray-alpha: .50;
+  --ds-bg: #030914;
+  --ds-panel: #020e19;
+  --ds-panel-2: #071421;
+  --ds-text: #effdff;
+  --ds-muted: #90b8c5;
+  --ds-line: rgba(0, 240, 255, .28);
+  --ds-bg-rgb: 3 9 20;
+  --ds-panel-rgb: 2 14 25;
+  --ds-panel-2-rgb: 7 20 33;
+  --ds-text-rgb: 239 253 255;
+  --ds-muted-rgb: 144 184 197;
+  --ds-accent-rgb: 0 240 255;
+  --ds-secondary-rgb: 255 47 143;
+  --ds-highlight-rgb: 255 47 143;
+  --ds-accent: var(--nc-cyan);
+  --ds-accent-soft: var(--nc-cyan-soft);
+  --ds-secondary: var(--nc-pink);
+  --ds-highlight: var(--nc-pink);
+  --ds-on-accent: #001016;
+  --ds-immersive-edge: rgb(3 9 20 / var(--nc-main-alpha));
+  --ds-immersive-mid: rgb(3 9 20 / .28);
+  --ds-immersive-far: rgb(12 3 18 / .25);
+  --ds-task-immersive-edge: rgb(3 9 20 / var(--nc-main-alpha));
+  --ds-task-immersive-mid: rgb(3 9 20 / .29);
+  --ds-task-immersive-far: rgb(12 3 18 / .24);
+  --ds-immersive-sidebar: rgb(2 14 25 / var(--nc-sidebar-alpha));
+  --ds-task-immersive-sidebar: rgb(2 14 25 / var(--nc-sidebar-alpha));
+  --ds-immersive-chrome: rgb(2 13 23 / .32);
+  --ds-immersive-composer: rgb(2 13 24 / var(--nc-composer-alpha));
+  --ds-immersive-composer-solid: rgb(2 13 24 / var(--nc-composer-alpha));
+  --ds-immersive-line: rgb(0 240 255 / .34);
+  color-scheme: dark !important;
+}
+
+html.codex-dream-skin body {
+  color: var(--ds-text) !important;
+}
+
+html.codex-dream-skin main.main-surface,
+html.codex-dream-skin[data-dream-art-wide="true"] main.main-surface.dream-skin-home-shell,
+html.codex-dream-skin:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]
+  main.main-surface:not(.dream-skin-home-shell) {
+  background: linear-gradient(110deg,
+    rgb(3 9 20 / var(--nc-main-alpha)),
+    rgb(4 12 21 / .24) 52%,
+    rgb(13 3 18 / .28)) !important;
+}
+
+html.codex-dream-skin:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]:has(main.main-surface:not(.dream-skin-home-shell))
+  main.main-surface:not(.dream-skin-home-shell) {
+  background: linear-gradient(110deg,
+    rgb(3 9 20 / var(--nc-main-alpha)),
+    rgb(4 12 21 / .24) 52%,
+    rgb(13 3 18 / .28)) !important;
+}
+
+html.codex-dream-skin aside.app-shell-left-panel,
+html.codex-dream-skin[data-dream-art-wide="true"]:has(main.main-surface.dream-skin-home-shell)
+  aside.app-shell-left-panel,
+html.codex-dream-skin:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]:has(main.main-surface:not(.dream-skin-home-shell))
+  aside.app-shell-left-panel {
+  background: rgb(2 14 25 / var(--nc-sidebar-alpha)) !important;
+  border-right: 1px solid rgb(0 240 255 / .28) !important;
+  box-shadow: 14px 0 34px rgb(0 0 0 / .22) !important;
+  backdrop-filter: blur(14px) saturate(125%) !important;
+}
+
+html.codex-dream-skin aside.app-shell-left-panel::after {
+  background: linear-gradient(180deg, var(--nc-cyan), transparent 36%, var(--nc-pink)) !important;
+  box-shadow: 0 0 14px rgb(0 240 255 / .46) !important;
+}
+
+html.codex-dream-skin main.main-surface > header.app-header-tint,
+html.codex-dream-skin[data-dream-art-wide="true"] main.main-surface.dream-skin-home-shell
+  > header.app-header-tint {
+  background: rgb(2 13 23 / .32) !important;
+  border-bottom: 1px solid rgb(0 240 255 / .21) !important;
+  box-shadow: inset 0 -1px rgb(255 47 143 / .10) !important;
+  backdrop-filter: blur(10px) saturate(120%) !important;
+}
+
+html.codex-dream-skin main.main-surface:not(.dream-skin-home-shell) article,
+html.codex-dream-skin [data-message-author-role] {
+  border: 1px solid rgb(0 240 255 / .18) !important;
+  border-radius: 10px 2px 10px 2px !important;
+  background: rgb(2 16 27 / var(--nc-card-alpha)) !important;
+  box-shadow:
+    0 12px 28px rgb(0 0 0 / .15),
+    inset 2px 0 rgb(0 240 255 / .46) !important;
+  backdrop-filter: blur(10px) saturate(118%) !important;
+}
+
+html.codex-dream-skin [data-message-author-role="user"] {
+  border-color: rgb(255 47 143 / .30) !important;
+  background: rgb(18 5 22 / var(--nc-card-alpha)) !important;
+  box-shadow:
+    0 12px 28px rgb(0 0 0 / .15),
+    inset -2px 0 rgb(255 47 143 / .58) !important;
+}
+
+html.codex-dream-skin .composer-surface-chrome,
+html.codex-dream-skin[data-dream-art-wide="true"] .composer-surface-chrome,
+html.codex-dream-skin .dream-skin-home-utility,
+html.codex-dream-skin[data-dream-art-wide="true"] .dream-skin-home-utility {
+  border: 1px solid rgb(0 240 255 / .52) !important;
+  border-radius: 10px 2px 10px 2px !important;
+  background: rgb(2 13 24 / var(--nc-composer-alpha)) !important;
+  box-shadow:
+    0 18px 42px rgb(0 0 0 / .30),
+    0 0 24px rgb(0 240 255 / .08),
+    inset 0 0 0 1px rgb(255 255 255 / .025) !important;
+  backdrop-filter: blur(18px) saturate(130%) !important;
+}
+
+html.codex-dream-skin .dream-skin-home:has(.dream-skin-home-utility)
+  .composer-surface-chrome {
+  border-top-color: transparent !important;
+  border-radius: 2px 2px 10px 2px !important;
+}
+
+html.codex-dream-skin .dream-skin-home-utility {
+  border-radius: 10px 2px 2px 2px !important;
+}
+
+html.codex-dream-skin[data-dream-art-wide="true"] .composer-surface-chrome {
+  background: linear-gradient(180deg,
+    rgb(3 12 20 / .50),
+    rgb(3 9 18 / .46) 58%,
+    rgb(18 6 23 / .34)) !important;
+  background-color: transparent !important;
+  border: 1px solid rgb(117 248 255 / .30) !important;
+  box-shadow:
+    0 18px 42px rgb(0 0 0 / .24),
+    0 0 28px rgb(0 240 255 / .045),
+    0 0 34px rgb(255 47 143 / .035),
+    inset 0 0 0 1px rgb(255 255 255 / .018),
+    inset 0 1px rgb(239 253 255 / .055) !important;
+  backdrop-filter: blur(18px) saturate(116%) !important;
+}
+
+html.codex-dream-skin[data-dream-art-wide="true"] .dream-skin-home-utility {
+  background: linear-gradient(180deg,
+    rgb(3 12 20 / .46),
+    rgb(3 9 18 / .38)) !important;
+  border: 1px solid rgb(117 248 255 / .26) !important;
+  border-bottom: 0 !important;
+  box-shadow:
+    0 10px 24px rgb(0 0 0 / .18),
+    inset 0 1px rgb(239 253 255 / .05) !important;
+  backdrop-filter: blur(18px) saturate(116%) !important;
+}
+
+html.codex-dream-skin .composer-surface-chrome [class~="bg-token-foreground"] {
+  background: linear-gradient(135deg, rgb(0 214 228 / .86), rgb(255 47 143 / .28)) !important;
+  color: rgb(3 9 20 / .92) !important;
+  box-shadow:
+    0 8px 18px rgb(0 240 255 / .14),
+    inset 0 1px rgb(239 253 255 / .22) !important;
+}
+
+html.codex-dream-skin pre {
+  border: 1px solid rgb(0 240 255 / .22) !important;
+  border-radius: 6px 1px 6px 1px !important;
+  background: rgb(0 6 13 / var(--nc-code-alpha)) !important;
+  box-shadow: inset 0 0 22px rgb(0 240 255 / .035) !important;
+}
+
+html.codex-dream-skin [role="main"],
+html.codex-dream-skin main.main-surface:not(.dream-skin-home-shell) [class*="_markdown"] {
+  text-shadow: none !important;
+}
+
+html.codex-dream-skin main.main-surface :is(
+  [class~="text-token-text-primary"],
+  [class~="text-token-text-secondary"],
+  [class~="text-token-text-tertiary"]
+) {
+  color: var(--ds-text) !important;
+}
+
+html.codex-dream-skin main.main-surface :is(
+  [class~="text-token-text-secondary"],
+  [class~="text-token-text-tertiary"],
+  [class~="text-token-muted-foreground"]
+) svg {
+  color: rgb(117 248 255 / .78) !important;
+}
+
+html.codex-dream-skin:is(
+  [data-dream-task-mode="ambient"],
+  [data-dream-art-task-mode="ambient"],
+  [data-dream-task-mode="banner"],
+  [data-dream-art-task-mode="banner"]
+)[data-dream-art-wide="true"]
+  main.main-surface:not(.dream-skin-home-shell)
+  [class~="bg-token-main-surface-primary"][class~="h-full"][class~="w-full"] {
+  background: linear-gradient(110deg,
+    rgb(3 9 20 / .24),
+    rgb(4 12 21 / .18) 54%,
+    rgb(16 4 24 / .22)) !important;
+  background-color: transparent !important;
+  color: var(--ds-text) !important;
+  backdrop-filter: blur(8px) saturate(112%) !important;
+}
+
+html.codex-dream-skin:is(
+  [data-dream-task-mode="ambient"],
+  [data-dream-art-task-mode="ambient"],
+  [data-dream-task-mode="banner"],
+  [data-dream-art-task-mode="banner"]
+)[data-dream-art-wide="true"]
+  main.main-surface:not(.dream-skin-home-shell)
+  div.sticky:has(input[type="text"]) {
+  background: rgb(2 13 24 / .36) !important;
+  border-bottom: 1px solid rgb(0 240 255 / .18) !important;
+  box-shadow:
+    0 8px 24px rgb(0 0 0 / .14),
+    inset 0 -1px rgb(255 47 143 / .08) !important;
+  backdrop-filter: blur(14px) saturate(124%) !important;
+}
+
+html.codex-dream-skin:is(
+  [data-dream-task-mode="ambient"],
+  [data-dream-art-task-mode="ambient"],
+  [data-dream-task-mode="banner"],
+  [data-dream-art-task-mode="banner"]
+)[data-dream-art-wide="true"]
+  main.main-surface:not(.dream-skin-home-shell)
+  div.sticky:has(input[type="text"])::after {
+  background: transparent !important;
+}
+
+html.codex-dream-skin:is(
+  [data-dream-task-mode="ambient"],
+  [data-dream-art-task-mode="ambient"],
+  [data-dream-task-mode="banner"],
+  [data-dream-art-task-mode="banner"]
+)[data-dream-art-wide="true"]
+  main.main-surface:not(.dream-skin-home-shell)
+  div.no-drag:has(> input[type="text"]) {
+  background: rgb(2 13 24 / var(--nc-composer-alpha)) !important;
+  border: 1px solid rgb(0 240 255 / .36) !important;
+  color: var(--ds-text) !important;
+  box-shadow:
+    0 12px 26px rgb(0 0 0 / .22),
+    inset 0 0 0 1px rgb(255 255 255 / .025) !important;
+  backdrop-filter: blur(12px) saturate(126%) !important;
+}
+
+html.codex-dream-skin main.main-surface :is([class*="summary" i], [class*="attachment" i]) {
+  background: rgb(2 13 24 / .50) !important;
+  border-color: rgb(0 240 255 / .22) !important;
+  color: var(--ds-text) !important;
+}
+
+html.codex-dream-skin main.main-surface :is([class*="summary" i], [class*="attachment" i])
+  :is([class~="text-token-text-primary"], [class~="text-token-text-secondary"], [class~="text-token-text-tertiary"]) {
+  color: var(--ds-text) !important;
+}
+
+html.codex-dream-skin aside.app-shell-left-panel svg,
+html.codex-dream-skin main.main-surface > header.app-header-tint svg,
+html.codex-dream-skin .composer-surface-chrome button svg,
+html.codex-dream-skin .dream-skin-home-utility button svg {
+  color: rgb(117 248 255 / .88) !important;
+  filter: drop-shadow(0 0 5px rgb(0 240 255 / .38)) !important;
+  transition: color 180ms ease, filter 180ms ease, transform 180ms ease !important;
+}
+
+html.codex-dream-skin aside.app-shell-left-panel button:hover svg,
+html.codex-dream-skin aside.app-shell-left-panel a:hover svg,
+html.codex-dream-skin main.main-surface > header.app-header-tint button:hover svg,
+html.codex-dream-skin .composer-surface-chrome button:hover svg,
+html.codex-dream-skin .dream-skin-home-utility button:hover svg {
+  color: var(--nc-cyan) !important;
+  filter:
+    drop-shadow(0 0 7px rgb(0 240 255 / .72))
+    drop-shadow(0 0 3px rgb(255 47 143 / .42)) !important;
+}
+
+html.codex-dream-skin aside.app-shell-left-panel [aria-current="page"],
+html.codex-dream-skin aside.app-shell-left-panel [data-state="active"] {
+  border: 1px solid rgb(0 240 255 / .30) !important;
+  border-radius: 7px 1px 7px 1px !important;
+  background: linear-gradient(90deg, rgb(0 240 255 / .13), rgb(255 47 143 / .04)) !important;
+  box-shadow: inset 2px 0 var(--nc-cyan), 0 0 16px rgb(0 240 255 / .07) !important;
+}
+
+html.codex-dream-skin button:hover,
+html.codex-dream-skin a:hover {
+  border-color: rgb(0 240 255 / .42);
+}
+
+html.codex-dream-skin button:focus-visible,
+html.codex-dream-skin a:focus-visible,
+html.codex-dream-skin input:focus-visible,
+html.codex-dream-skin textarea:focus-visible,
+html.codex-dream-skin [contenteditable="true"]:focus-visible {
+  outline: 1px solid var(--nc-pink) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 12px rgb(255 47 143 / .28) !important;
+}
+
+html.codex-dream-skin [class~="bg-token-dropdown-background"] {
+  border: 1px solid rgb(0 240 255 / .28) !important;
+  background: rgb(2 14 25 / .74) !important;
+  color: var(--ds-text) !important;
+  box-shadow:
+    0 18px 42px rgb(0 0 0 / .30),
+    inset 0 0 0 1px rgb(0 240 255 / .08) !important;
+  backdrop-filter: blur(14px) saturate(120%) !important;
+}
+
+html.codex-dream-skin [class~="bg-token-dropdown-background"]
+  :is([class~="text-token-text-primary"], [class~="text-token-text-secondary"]) {
+  color: var(--ds-text) !important;
+}
+
+html.codex-dream-skin :is(button[aria-label], button:has(svg)) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+html.codex-dream-skin :is(button[aria-label], button:has(svg)) svg {
+  flex: 0 0 auto !important;
+  display: block !important;
+  margin: auto !important;
+}
+
+html.codex-dream-skin .dream-skin-home .group\/home-suggestions button:has(svg) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 22px !important;
+  text-align: center !important;
+}
+
+html.codex-dream-skin .dream-skin-home .group\/home-suggestions button > span:first-child {
+  display: flex !important;
+  width: 100% !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 38px !important;
+}
+
+html.codex-dream-skin .dream-skin-home .group\/home-suggestions button > span:first-child > span:first-child {
+  display: grid !important;
+  place-items: center !important;
+  place-content: center !important;
+  justify-content: center !important;
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+  margin: 0 auto !important;
+  transform: none !important;
+}
+
+html.codex-dream-skin .dream-skin-home .group\/home-suggestions button > span:last-child {
+  display: flex !important;
+  width: 100% !important;
+  min-height: 21px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+html.codex-dream-skin .dream-skin-home .group\/home-suggestions button svg {
+  flex: 0 0 auto !important;
+  display: block !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+
+/* Codex declares this token in its utilities layer with !important. Keep the
+   override in the same layer so native dropdowns cannot fall back to white. */
+@layer utilities {
+  html.codex-dream-skin[data-dream-art-wide="true"] .composer-surface-chrome {
+    background: linear-gradient(180deg,
+      rgb(3 12 20 / .50),
+      rgb(3 9 18 / .46) 58%,
+      rgb(18 6 23 / .34)) !important;
+    background-color: transparent !important;
+    border: 1px solid rgb(117 248 255 / .30) !important;
+    box-shadow:
+      0 18px 42px rgb(0 0 0 / .24),
+      0 0 28px rgb(0 240 255 / .045),
+      0 0 34px rgb(255 47 143 / .035),
+      inset 0 0 0 1px rgb(255 255 255 / .018),
+      inset 0 1px rgb(239 253 255 / .055) !important;
+    backdrop-filter: blur(18px) saturate(116%) !important;
+  }
+
+  html.codex-dream-skin[data-dream-art-wide="true"] .dream-skin-home-utility {
+    background: linear-gradient(180deg,
+      rgb(3 12 20 / .46),
+      rgb(3 9 18 / .38)) !important;
+    background-color: transparent !important;
+    border: 1px solid rgb(117 248 255 / .26) !important;
+    border-bottom: 0 !important;
+    box-shadow:
+      0 10px 24px rgb(0 0 0 / .18),
+      inset 0 1px rgb(239 253 255 / .05) !important;
+    backdrop-filter: blur(18px) saturate(116%) !important;
+  }
+
+  html.codex-dream-skin:is(
+    [data-dream-task-mode="ambient"],
+    [data-dream-art-task-mode="ambient"],
+    [data-dream-task-mode="banner"],
+    [data-dream-art-task-mode="banner"]
+  )[data-dream-art-wide="true"]
+    main.main-surface:not(.dream-skin-home-shell)
+    [class~="bg-token-main-surface-primary"][class~="h-full"][class~="w-full"] {
+    background: linear-gradient(110deg,
+      rgb(3 9 20 / .24),
+      rgb(4 12 21 / .18) 54%,
+      rgb(16 4 24 / .22)) !important;
+    background-color: transparent !important;
+  }
+
+  html.codex-dream-skin [class~="bg-token-dropdown-background"] {
+    background: rgb(2 14 25 / .74) !important;
+    background-color: rgb(2 14 25 / .74) !important;
+  }
+}
+
+#codex-dream-skin-chrome::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: .30;
+  background: repeating-linear-gradient(180deg,
+    transparent 0 4px,
+    rgb(0 240 255 / .026) 5px);
+  mix-blend-mode: screen;
+}
+/* NIGHT CITY HUD END */

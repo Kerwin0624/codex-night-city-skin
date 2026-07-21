@@ -1,0 +1,19 @@
+{
+  "name": "codex-night-city-skin",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Unofficial Night City / cyberpunk skin for Codex Desktop on macOS.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kerwin0624/codex-night-city-skin.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "./tests/run-tests.sh",
+    "doctor": "./scripts/doctor-macos.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
