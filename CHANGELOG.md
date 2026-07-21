@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 — 2026-07-21
+
+### Added
+
+- Add the user-provided Blade Runner 2049 / 银翼杀手 2049 still as the default Night City background preview.
+- Localize README usage around the bundled background and document its non-MIT artwork boundary.
+
 ## 0.1.0 — 2026-07-21
 
 Initial public Night City release.

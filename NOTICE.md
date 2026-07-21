@@ -17,11 +17,13 @@ It does **not** grant rights to:
 - user-supplied wallpapers;
 - third-party artwork, character likenesses, celebrity likenesses, franchise art, or other copyrighted imagery.
 
-## Demo artwork
+## Included background artwork
+
+`assets/backgrounds/blade-runner-2049-still.jpg` is a user-provided Blade Runner 2049 / 银翼杀手 2049 still used as the Night City visual reference and default example background.
+
+This image is **not** covered by the MIT software license. Downstream redistribution, forking, public display, or commercial use may require separate rights clearance from the relevant rights holders.
 
 `assets/portal-hero.png` and `presets/preset-gothic-void-crusade/background.jpg` are bundled demonstration backgrounds from the upstream Dream Skin project. Replace them with your own authorized image before shipping a branded theme.
-
-The private local image used during the original Night City customization is intentionally excluded from this public repository.
 
 ## Runtime
 

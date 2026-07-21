@@ -6,6 +6,8 @@
 
 > 非 OpenAI 官方项目。Codex、ChatGPT、Blade Runner 2049 / 银翼杀手 2049 等名称归各自权利方所有；这里仅用于描述视觉灵感与兼容目标。
 
+![Blade Runner 2049 Night City background](assets/backgrounds/blade-runner-2049-still.jpg)
+
 ## 效果定位
 
 - 背景气质：Blade Runner 2049 / Night City / cyberpunk noir。
@@ -13,11 +15,15 @@
 - 交互原则：保留 Codex 原生 DOM、侧边栏、输入框、菜单、任务内容和快捷键，不用整张截图盖住界面。
 - 安全边界：通过本机 loopback CDP 注入 CSS/JS，不修改官方 `.app`、`app.asar` 或代码签名。
 
-## 为什么没有直接把电影剧照放进仓库？
+## 内置背景图
 
-原始本地背景图是一张《银翼杀手 2049》剧照。电影剧照通常受版权保护，公开 GitHub 仓库再分发会有风险，所以这个公开仓库**不内置该图片**。
+仓库已包含一张用户提供的《银翼杀手 2049》剧照背景：
 
-如果你只是自己本机使用，可以把你自己的图片放在本地，然后用本项目加载；如果你拥有公开分发授权，也可以自行把图片加入私有仓库或授权后的公开发行版。
+```text
+assets/backgrounds/blade-runner-2049-still.jpg
+```
+
+注意：这张图不是 MIT 代码授权的一部分，见 `NOTICE.md`。如果你 fork 或商用，请自行确认图片使用权。
 
 ## 环境要求
 
@@ -46,13 +52,13 @@ cd codex-night-city-skin
 - `Codex Dream Skin - Verify.command`
 - `Codex Dream Skin - Restore.command`
 
-## 使用自己的《银翼杀手 2049》剧照或其他背景
+## 使用内置背景图
 
-先用 Dream Skin 的换图脚本把本地图片导入主题库：
+先用 Dream Skin 的换图脚本把仓库内置背景导入主题库：
 
 ```bash
 ~/.codex/codex-dream-skin-studio/scripts/customize-theme-macos.sh \
-  --image "/path/to/your/blade-runner-2049-still.jpg" \
+  --image "$PWD/assets/backgrounds/blade-runner-2049-still.jpg" \
   --name "Blade Runner 2049 Night City" \
   --no-apply
 ```
@@ -72,8 +78,17 @@ cd codex-night-city-skin
 如果你希望一键脚本校验当前背景没有被换掉，可以显式指定本地图片：
 
 ```bash
-NIGHT_CITY_BACKGROUND="/path/to/your/blade-runner-2049-still.jpg" \
+NIGHT_CITY_BACKGROUND="$PWD/assets/backgrounds/blade-runner-2049-still.jpg" \
   ./scripts/reapply-night-city.sh
+```
+
+你也可以替换成自己的图片：
+
+```bash
+~/.codex/codex-dream-skin-studio/scripts/customize-theme-macos.sh \
+  --image "/path/to/your/background.jpg" \
+  --name "My Night City" \
+  --no-apply
 ```
 
 ## 后续更新
@@ -137,4 +152,4 @@ scripts/*.sh / assets/*.js           上游 Dream Skin macOS 运行时
 
 本项目基于 [Fei-Away/Codex-Dream-Skin](https://github.com/Fei-Away/Codex-Dream-Skin) 的 macOS 部分改造，附加说明见 `NOTICE.md`。
 
-私有背景图、电影剧照、第三方角色/真人肖像素材不包含在本仓库授权范围内，也不会默认随公开仓库分发。
+电影剧照、第三方角色/真人肖像素材不包含在本仓库 MIT 代码授权范围内；本仓库内置背景的额外说明见 `NOTICE.md`。
