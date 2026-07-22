@@ -91,15 +91,15 @@ try {
     /:is\(\[class\*="summary" i\][\s\S]*?\[class\*="attachment" i\]\)\s*\{[\s\S]*?background:\s*rgb\(2 13 24 \/ \.50\) !important/s,
     "Summary and attachment trays must be pulled onto the same dark glass surface.",
   );
-  assert.match(
+  assert.doesNotMatch(
     override,
-    /:is\(button\[aria-label\], button:has\(svg\)\)\s*\{[\s\S]*?display:\s*inline-flex !important;[\s\S]*?align-items:\s*center !important;[\s\S]*?justify-content:\s*center !important/s,
-    "Icon buttons must have an explicit centering context.",
+    /:is\(button\[aria-label\], button:has\(svg\)\)\s*\{[^}]*justify-content:\s*center !important/s,
+    "Generic SVG-button centering must not override mixed icon-and-label menu rows.",
   );
-  assert.match(
+  assert.doesNotMatch(
     override,
-    /:is\(button\[aria-label\], button:has\(svg\)\) svg\s*\{[\s\S]*?flex:\s*0 0 auto !important;[\s\S]*?display:\s*block !important/s,
-    "SVG icons must not stretch or drift inside their buttons.",
+    /:is\(button\[aria-label\], button:has\(svg\)\) svg\s*\{[^}]*margin:\s*auto !important/s,
+    "Generic SVG auto margins must not split mixed icon-and-label menu rows.",
   );
   assert.match(
     override,

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.3 — 2026-07-22
+
+Night City package `0.1.3` continues to bundle Dream Skin engine `1.2.1`.
+
+### Fixed
+
+- Stop applying global centering and `margin: auto` to every button containing an SVG.
+- Restore the native left-aligned icon, label, and spacing for mixed icon-and-text rows such as “文件和文件夹”.
+- Keep the dedicated home-suggestion card icon alignment rules unchanged.
+
+### Verification
+
+- Added a regression assertion that rejects generic SVG-button centering rules.
+- Verified the fix through the red/green Night City test, live computed layout, live Doctor, renderer verification, official app signature, and no-LaunchAgent checks on ChatGPT/Codex Desktop `26.715.72359`.
+
 ## 0.1.2 — 2026-07-22
 
 Night City package `0.1.2` bundles Dream Skin engine `1.2.1`.

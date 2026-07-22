@@ -331,18 +331,6 @@ html.codex-dream-skin [class~="bg-token-dropdown-background"]
   color: var(--ds-text) !important;
 }
 
-html.codex-dream-skin :is(button[aria-label], button:has(svg)) {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-html.codex-dream-skin :is(button[aria-label], button:has(svg)) svg {
-  flex: 0 0 auto !important;
-  display: block !important;
-  margin: auto !important;
-}
-
 html.codex-dream-skin .dream-skin-home .group\/home-suggestions button:has(svg) {
   display: flex !important;
   flex-direction: column !important;

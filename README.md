@@ -111,7 +111,7 @@ ChatGPT Desktop 更新后，先判断“运行通道是否兼容”，不要先�
 5. 选择器优先使用稳定语义属性，并保留 selector escaping、Night City、单实例、shell 安全回归测试。DOM marker 不满足时进入安全失败，不盲目重复注入。
 6. 只维护一个权威源码仓库和一个活动运行目录。升级采用“测试 → 备份 → 原子替换 → live doctor/verify → 失败回滚”，不要混用旧恢复脚本、隔离目录和多份 engine/state。
 
-本仓库 `0.1.2`（Dream Skin engine `1.2.1`）已把新版启动参数、单实例锁、中文 locale PID 兼容和 Bash 中文标点问题固化为回归测试。当前兼容基线见 [`references/compatibility.md`](references/compatibility.md)。
+本仓库 `0.1.3`（Dream Skin engine `1.2.1`）已把新版启动参数、单实例锁、中文 locale PID 兼容、Bash 中文标点问题，以及“文件和文件夹”混合图标文字菜单行的对齐问题固化为回归测试。当前兼容基线见 [`references/compatibility.md`](references/compatibility.md)。
 
 ## 回滚
 
