@@ -100,6 +100,19 @@ git pull --ff-only
 ./scripts/reapply-night-city.sh
 ```
 
+## ChatGPT 高频更新下的稳定策略
+
+ChatGPT Desktop 更新后，先判断“运行通道是否兼容”，不要先改 CSS，也不要反复重启：
+
+1. 皮肤引擎、主题和状态必须放在 `ChatGPT.app` 之外的固定用户目录；不要修改 `app.asar`、官方签名或应用包内容。
+2. 冷启动只允许一个操作持有启动锁；直接启动官方签名主程序并传入 loopback CDP 参数，普通 `open` 只负责激活已有窗口。watcher 用完全重定向、`nohup`、`disown` 的一次性 detached 进程承载，不提交 `launchctl submit` 任务。
+3. 已有 9341 会话时只做热重载；没有经过验证的 CDP 会话时，最多在用户确认后启动一次，失败即停止并保留日志。watcher 可以 detached 运行但只允许一个实例且退出后不自动拉起；禁止 ChatGPT/app 的 detached/babysitter 重启循环。
+4. 每次 ChatGPT 更新后依次检查官方签名、App/Node 版本、loopback 端口归属、renderer DOM marker、主题 revision、CSS/Chrome 注入标记，以及 watcher 的 PID/启动时间/Node 路径/注入器路径；全部通过才标记 active。页面一次性显示正常但 watcher 已退出时，必须判为异常。
+5. 选择器优先使用稳定语义属性，并保留 selector escaping、Night City、单实例、shell 安全回归测试。DOM marker 不满足时进入安全失败，不盲目重复注入。
+6. 只维护一个权威源码仓库和一个活动运行目录。升级采用“测试 → 备份 → 原子替换 → live doctor/verify → 失败回滚”，不要混用旧恢复脚本、隔离目录和多份 engine/state。
+
+本仓库 `0.1.2`（Dream Skin engine `1.2.1`）已把新版启动参数、单实例锁、中文 locale PID 兼容和 Bash 中文标点问题固化为回归测试。当前兼容基线见 [`references/compatibility.md`](references/compatibility.md)。
+
 ## 回滚
 
 每次运行 `scripts/reapply-night-city.sh` 都会先写入备份：
@@ -143,6 +156,8 @@ assets/night-city-override.css       Night City 视觉层与 UI 修复
 scripts/apply-night-city.mjs         原子更新 CSS / theme 的工具
 scripts/reapply-night-city.sh        备份、应用、热更新、验证一键脚本
 tests/night-city-theme.test.mjs      Night City selector / 可读性回归测试
+tests/startup-single-instance.test.mjs 新版启动、单实例、locale 回归测试
+tests/shell-safety.test.mjs           Bash 中文标点边界回归测试
 scripts/*.sh / assets/*.js           上游 Dream Skin macOS 运行时
 ```
 

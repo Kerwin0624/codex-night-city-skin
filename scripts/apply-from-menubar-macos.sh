@@ -58,7 +58,13 @@ progress "已收到点击…"
 set +e
 
 CHEAP_RUNNING="false"
-/usr/bin/pgrep -x ChatGPT >/dev/null 2>&1 && CHEAP_RUNNING="true"
+if /bin/ps -axo ucomm= 2>/dev/null | /usr/bin/awk '
+  {$1=$1}
+  $0 == "ChatGPT" || $0 == "Codex" { found=1 }
+  END { exit found ? 0 : 1 }
+'; then
+  CHEAP_RUNNING="true"
+fi
 SESSION="off"
 THEME_NAME=""
 PORT="9341"
@@ -122,6 +128,6 @@ if [ "$code" -eq 0 ]; then
 fi
 
 detail="$(/usr/bin/tail -n 5 "$LOG_OUT" 2>/dev/null | /usr/bin/tr '\n' ' ' | /usr/bin/cut -c1-350)"
-alert "应用失败（$code）。$detail"
+alert "应用失败（${code}）。${detail}"
 progress "应用失败"
 exit "$code"

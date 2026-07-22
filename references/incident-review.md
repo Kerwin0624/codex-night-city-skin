@@ -2,7 +2,7 @@
 
 The working theme initially failed intermittently despite correct CSS. The final project incorporates the following fixes:
 
-- macOS LaunchServices discarded Chromium debugging flags. The launcher now starts the official executable through a user-level `launchd` job.
+- macOS LaunchServices discarded Chromium debugging flags. The launcher now starts the signed official executable directly; LaunchServices is a one-shot fallback only. The injector watcher is a fully redirected, disowned one-shot process; neither it nor ChatGPT is submitted as a launchd babysitter.
 - `launchd` jobs did not reliably inherit `HOME`. Shared shell code resolves the current user's home directory when the variable is missing.
 - Two shell helpers returned the status of their final conditional expression, reporting failure after successful work. Successful helper paths now return explicitly or end with successful commands.
 - The home-suggestion selector was under-escaped inside a CDP JavaScript string. Verification now resolves `.group\\/home-suggestions` correctly and must return `pass: true`.

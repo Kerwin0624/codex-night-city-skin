@@ -4,7 +4,9 @@
 - Use `Contents/Resources/cua_node/bin/node` from that bundle. Require Node.js 20+, a valid strict code signature, matching architecture, and OpenAI Team ID `2DC432GLL2` on both app and runtime.
 - State readers that can run before a validated launch must establish this runtime identity at their own execution boundary; never treat an inherited `NODE` value as proof of trust.
 - Do not ship a Node binary and do not depend on a globally installed `node` or `npm`.
-- Launch the official executable through a per-user `launchd` job with `--remote-debugging-address=127.0.0.1` and a selected port. LaunchServices may discard Chromium flags.
+- Launch the signed official executable directly with `--remote-debugging-address=127.0.0.1` and a selected port. LaunchServices may discard Chromium flags, so use it only as a one-shot fallback when direct execution produced no ChatGPT process.
+- Never keep the ChatGPT app or injector watcher in a `launchd` babysitter or detached restart loop; closing ChatGPT must stay closed, and a watcher that exits must stay exited until the next explicit apply.
+- Start the watcher once through a fully redirected, disowned `/bin/bash -c 'exec …'` wrapper on macOS; do not use `launchctl submit`, whose transient job may respawn an exited watcher. Before the detached start or active-state commit, require the exact persisted watcher identity and refuse to create a second watcher for the same port.
 - Prefer port `9341`; scan through `9441` on collision and record the selected port in state.
 - Accept CDP only when the listener belongs to the discovered Codex main process or one of its legitimate descendants, the WebSocket URL is loopback-only, and an `app://` renderer exposes expected native shell markers.
 - Treat loopback CDP as locally privileged but unauthenticated. Keep the themed session limited to trusted local use and close the port through a full Restore when finished.

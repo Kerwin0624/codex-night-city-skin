@@ -53,6 +53,27 @@ read_plist_snapshot_field() {
     | /usr/bin/plutil -extract "$key" raw -o - - 2>/dev/null
 }
 
+process_started_at_in_locale() {
+  local pid="$1"
+  local locale_name="$2"
+  LC_ALL="$locale_name" /bin/ps -p "$pid" -o lstart= 2>/dev/null \
+    | LC_ALL=C /usr/bin/awk '{$1=$1; print}'
+}
+
+process_start_matches() {
+  local pid="$1"
+  local expected="$2"
+  local actual=""
+  local locale_name=""
+  [ -n "$expected" ] || return 1
+  for locale_name in C "${LC_ALL:-}" "${LANG:-}" zh_CN.UTF-8; do
+    [ -n "$locale_name" ] || continue
+    actual="$(process_started_at_in_locale "$pid" "$locale_name")"
+    [ -n "$actual" ] && [ "$actual" = "$expected" ] && return 0
+  done
+  return 1
+}
+
 # Keep this check deliberately shell/ps-only: SwiftBar invokes status every
 # few seconds and must not perform codesign, CDP, or Node startup.  A live PID
 # alone is not enough because a stale state file can outlive the watcher and
@@ -63,7 +84,7 @@ injector_identity_matches() {
   local expected_node="$3"
   local expected_injector="$4"
   local expected_port="$5"
-  local command_line command_lower node_lower injector_lower actual_start
+  local command_line command_lower node_lower injector_lower
 
   case "$pid" in ''|*[!0-9]*) return 1 ;; esac
   [ "$pid" != "0" ] || return 1
@@ -81,13 +102,16 @@ injector_identity_matches() {
   # Requiring that following token prevents 93410 from matching saved port
   # 9341 via a loose prefix pattern.
   case "$command_lower" in *"--port $expected_port --theme-dir "*) ;; *) return 1 ;; esac
-  actual_start="$(/bin/ps -p "$pid" -o lstart= 2>/dev/null | /usr/bin/awk '{$1=$1; print}')"
-  [ -n "$actual_start" ] && [ "$actual_start" = "$expected_start" ]
+  process_start_matches "$pid" "$expected_start"
 }
 
-# Codex process: cheap name match only.  26.707 renamed Codex.app to
-# ChatGPT.app, while older installs still expose the former process name.
-if /usr/bin/pgrep -x ChatGPT >/dev/null 2>&1 || /usr/bin/pgrep -x Codex >/dev/null 2>&1; then
+# Codex process: cheap ucomm match only. `pgrep -x ChatGPT` misses the direct
+# executable on current macOS builds even when ps reports ucomm=ChatGPT.
+if /bin/ps -axo ucomm= 2>/dev/null | /usr/bin/awk '
+  {$1=$1}
+  $0 == "ChatGPT" || $0 == "Codex" { found=1 }
+  END { exit found ? 0 : 1 }
+'; then
   CODEX_RUNNING="true"
 fi
 

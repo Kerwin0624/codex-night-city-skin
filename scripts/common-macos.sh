@@ -25,11 +25,13 @@ INJECTOR_ERROR_LOG="$STATE_ROOT/injector-error.log"
 APP_LOG="$STATE_ROOT/codex-launch.log"
 APP_ERROR_LOG="$STATE_ROOT/codex-launch-error.log"
 START_ERROR_LOG="$STATE_ROOT/start-error.log"
+START_LOCK_DIR="$STATE_ROOT/.start.lock"
+START_LOCK_HELD="false"
 CODEX_APP_JOB_LABEL="com.openai.codex-dream-skin-studio.app"
 INJECTOR_JOB_LABEL="com.openai.codex-dream-skin-studio.injector"
 EXPECTED_CODEX_TEAM_ID="2DC432GLL2"
 EXPECTED_CODEX_REQUIREMENT="anchor apple generic and certificate leaf[subject.OU] = \"$EXPECTED_CODEX_TEAM_ID\""
-SKIN_VERSION="1.2.0"
+SKIN_VERSION="1.2.1"
 DREAM_SKIN_VALIDATED_RUNTIME_PID=""
 DREAM_SKIN_VALIDATED_RUNTIME_BUNDLE=""
 DREAM_SKIN_VALIDATED_RUNTIME_EXE=""
@@ -66,6 +68,52 @@ APPLESCRIPT
 ensure_state_root() {
   /bin/mkdir -p "$STATE_ROOT"
   /bin/chmod 700 "$STATE_ROOT"
+}
+
+acquire_start_lock() {
+  local holder_pid=""
+  local lock_mtime=""
+  local now=""
+  ensure_state_root
+  if /bin/mkdir "$START_LOCK_DIR" 2>/dev/null; then
+    /usr/bin/printf '%s\n' "$$" > "$START_LOCK_DIR/pid"
+    /bin/chmod 600 "$START_LOCK_DIR/pid"
+    START_LOCK_HELD="true"
+    return 0
+  fi
+
+  holder_pid="$(/bin/cat "$START_LOCK_DIR/pid" 2>/dev/null || true)"
+  case "$holder_pid" in
+    ''|*[!0-9]*) holder_pid="" ;;
+  esac
+  if [ -n "$holder_pid" ] && /bin/kill -0 "$holder_pid" 2>/dev/null; then
+    fail "Another skin start operation is already running (PID $holder_pid); no second launch was attempted."
+  fi
+
+  # A crashed shell may leave only the lock directory. Reclaim it only after
+  # a bounded age check; an unreadable/fresh lock is preserved and fails closed.
+  lock_mtime="$(/usr/bin/stat -f '%m' "$START_LOCK_DIR" 2>/dev/null || true)"
+  now="$(/bin/date +%s)"
+  case "$lock_mtime" in
+    ''|*[!0-9]*) fail "A skin start lock is present but cannot be validated; no second launch was attempted." ;;
+  esac
+  [ $((now - lock_mtime)) -gt 120 ] || fail "A recent skin start lock is present; no second launch was attempted."
+  /bin/rm -rf "$START_LOCK_DIR"
+  if ! /bin/mkdir "$START_LOCK_DIR" 2>/dev/null; then
+    fail "Could not acquire the skin start lock; no second launch was attempted."
+  fi
+  /usr/bin/printf '%s\n' "$$" > "$START_LOCK_DIR/pid"
+  /bin/chmod 600 "$START_LOCK_DIR/pid"
+  START_LOCK_HELD="true"
+}
+
+release_start_lock() {
+  local holder_pid=""
+  [ "$START_LOCK_HELD" = "true" ] || return 0
+  holder_pid="$(/bin/cat "$START_LOCK_DIR/pid" 2>/dev/null || true)"
+  [ "$holder_pid" = "$$" ] || return 0
+  /bin/rm -rf "$START_LOCK_DIR"
+  START_LOCK_HELD="false"
 }
 
 new_operation_token() {
@@ -351,7 +399,32 @@ codex_is_running() {
 }
 
 process_started_at() {
-  /bin/ps -p "$1" -o lstart= 2>/dev/null | /usr/bin/awk '{$1=$1; print}'
+  # `ps lstart` is localized on macOS. Persisting a C-locale value keeps the
+  # PID identity tuple valid when a later command is launched from a Chinese
+  # or English shell.
+  LC_ALL=C /bin/ps -p "$1" -o lstart= 2>/dev/null \
+    | LC_ALL=C /usr/bin/awk '{$1=$1; print}'
+}
+
+process_started_at_in_locale() {
+  local pid="$1"
+  local locale_name="$2"
+  LC_ALL="$locale_name" /bin/ps -p "$pid" -o lstart= 2>/dev/null \
+    | LC_ALL=C /usr/bin/awk '{$1=$1; print}'
+}
+
+process_start_matches() {
+  local pid="$1"
+  local expected="$2"
+  local actual=""
+  local locale_name=""
+  [ -n "$expected" ] || return 1
+  for locale_name in C "${LC_ALL:-}" "${LANG:-}" zh_CN.UTF-8; do
+    [ -n "$locale_name" ] || continue
+    actual="$(process_started_at_in_locale "$pid" "$locale_name")"
+    [ -n "$actual" ] && [ "$actual" = "$expected" ] && return 0
+  done
+  return 1
 }
 
 recorded_injector_process_matches() {
@@ -364,7 +437,6 @@ recorded_injector_process_matches() {
   local command_lower=""
   local node_lower=""
   local injector_lower=""
-  local actual_start=""
 
   # A recorded PID is only safe to signal when the complete launch identity
   # was persisted.  Do not fall back to the current process paths: a stale or
@@ -386,9 +458,40 @@ recorded_injector_process_matches() {
     *"$injector_lower --watch --port $expected_port --theme-dir "*) ;;
     *) return 1 ;;
   esac
-  actual_start="$(process_started_at "$pid")"
-  [ -n "$actual_start" ] && [ "$actual_start" = "$expected_start" ] || return 1
+  process_start_matches "$pid" "$expected_start" || return 1
   return 0
+}
+
+injector_process_pids() {
+  local port="$1"
+  local pid command_line
+  case "$port" in ''|*[!0-9]*) return 0 ;; esac
+  while read -r pid command_line; do
+    [ -n "$pid" ] || continue
+    case "$command_line" in
+      # Match the watcher protocol, not a particular installation path. This
+      # also catches a stale watcher from an older private runtime and lets us
+      # fail closed instead of creating two injectors on the same renderer.
+      *" --watch --port ${port} --theme-dir "*|"--watch --port ${port} --theme-dir "*)
+        printf '%s\n' "$pid"
+        ;;
+    esac
+  done < <(/bin/ps -axo pid=,command=)
+}
+
+injector_identity_is_live() {
+  local pid="$1"
+  local port="$2"
+  local started_at=""
+  started_at="$(process_started_at "$pid")"
+  [ -n "$started_at" ] || return 1
+  recorded_injector_process_matches "$pid" "$started_at" "$NODE" "$INJECTOR" "$port"
+}
+
+remove_injector_job() {
+  local label="${1:-$INJECTOR_JOB_LABEL}"
+  /bin/launchctl remove "gui/$(/usr/bin/id -u)/$label" >/dev/null 2>&1 || true
+  /bin/launchctl remove "$label" >/dev/null 2>&1 || true
 }
 
 stop_codex() {
@@ -633,7 +736,7 @@ stop_recorded_injector() {
   fi
   # Already paused / no daemon
   if [ "$pid" = "0" ]; then
-    /bin/launchctl remove "$INJECTOR_JOB_LABEL" >/dev/null 2>&1 || true
+    remove_injector_job "$INJECTOR_JOB_LABEL"
     return 0
   fi
   case "$pid" in
@@ -644,7 +747,7 @@ stop_recorded_injector() {
   esac
   while [ "${pid#0}" != "$pid" ]; do pid="${pid#0}"; done
   if [ -z "$pid" ]; then
-    /bin/launchctl remove "$INJECTOR_JOB_LABEL" >/dev/null 2>&1 || true
+    remove_injector_job "$INJECTOR_JOB_LABEL"
     return 0
   fi
 
@@ -671,7 +774,7 @@ stop_recorded_injector() {
     return 1
   fi
   /bin/kill -0 "$pid" 2>/dev/null || {
-    /bin/launchctl remove "$INJECTOR_JOB_LABEL" >/dev/null 2>&1 || true
+    remove_injector_job "$INJECTOR_JOB_LABEL"
     return 0
   }
   if ! recorded_injector_process_matches "$pid" "$saved_start" "$saved_node" "$saved_injector" "$saved_port"; then
@@ -679,13 +782,13 @@ stop_recorded_injector() {
     # identity check. A dead (or already reaped) recorded PID is safe to
     # forget; a live PID with mismatched identity is never signalled.
     if ! /bin/kill -0 "$pid" 2>/dev/null || [ -z "$(/bin/ps -p "$pid" -o command= 2>/dev/null || true)" ]; then
-      /bin/launchctl remove "$INJECTOR_JOB_LABEL" >/dev/null 2>&1 || true
+      remove_injector_job "$INJECTOR_JOB_LABEL"
       return 0
     fi
     printf 'Recorded injector PID %s is live but its identity does not match; refusing to signal it.\n' "$pid" >&2
     return 1
   fi
-  /bin/launchctl remove "$INJECTOR_JOB_LABEL" >/dev/null 2>&1 || true
+  remove_injector_job "$INJECTOR_JOB_LABEL"
   /bin/kill -TERM "$pid" 2>/dev/null || true
   local deadline=$((SECONDS + 6))
   while recorded_injector_process_matches "$pid" "$saved_start" "$saved_node" "$saved_injector" "$saved_port" \
@@ -710,39 +813,44 @@ stop_recorded_injector() {
 launch_injector_daemon() {
   local port="$1"
   local pid=""
-  local deadline=$((SECONDS + 10))
+  local deadline=""
   : > "$INJECTOR_LOG"
   : > "$INJECTOR_ERROR_LOG"
-  /bin/launchctl remove "$INJECTOR_JOB_LABEL" >/dev/null 2>&1 || true
+  remove_injector_job "$INJECTOR_JOB_LABEL"
+  # An earlier detached recovery entry used this bootstrap label. Remove only
+  # that exact submitted job so it cannot race the single current watcher.
+  remove_injector_job "${INJECTOR_JOB_LABEL}.bootstrap"
 
-  # SwiftBar may terminate background children when a click action finishes.
-  # A submitted user job owns the watcher independently of that action.
-  if /bin/launchctl submit -l "$INJECTOR_JOB_LABEL" -o "$INJECTOR_LOG" -e "$INJECTOR_ERROR_LOG" -- \
-    "$NODE" "$INJECTOR" --watch --port "$port" --theme-dir "$THEME_DIR" \
-    --operation-state "$OPERATION_STATE_PATH" --operation-ack "$OPERATION_ACK_PATH" \
-    >/dev/null 2>&1; then
-    while [ "$SECONDS" -lt "$deadline" ]; do
-      pid="$(/bin/launchctl print "gui/$(/usr/bin/id -u)/$INJECTOR_JOB_LABEL" 2>/dev/null \
-        | /usr/bin/awk '/^[[:space:]]*pid = [0-9]+/{print $3; exit}')"
-      if [ -n "$pid" ] && /bin/kill -0 "$pid" 2>/dev/null; then
-        printf '%s\n' "$pid"
-        return 0
-      fi
-      /bin/sleep 0.2
-    done
-    /bin/launchctl remove "$INJECTOR_JOB_LABEL" >/dev/null 2>&1 || true
-  fi
+  # Never launch while an old labelled or unknown watcher for this port still
+  # exists; doing so would create two injectors racing the same renderer.
+  for _ in {1..20}; do
+    [ -z "$(injector_process_pids "$port")" ] && break
+    /bin/sleep 0.1
+  done
+  [ -z "$(injector_process_pids "$port")" ] \
+    || fail "A watcher for port $port is still present; refusing a second injector."
 
-  # Fallback for systems where launchctl submit is unavailable.
-  /usr/bin/nohup "$NODE" "$INJECTOR" --watch --port "$port" --theme-dir "$THEME_DIR" \
-    --operation-state "$OPERATION_STATE_PATH" --operation-ack "$OPERATION_ACK_PATH" \
-    >>"$INJECTOR_LOG" 2>>"$INJECTOR_ERROR_LOG" &
+  # Keep the watcher independent of a menu-bar action without using
+  # transient launchd submission: it creates a transient job whose inferred
+  # KeepAlive policy can respawn an exited watcher indefinitely.  A fully
+  # redirected, disowned process is one-shot: if it exits, it stays exited and
+  # the next explicit apply can inspect the failure and start exactly once.
+  /usr/bin/nohup /bin/bash -c '
+    exec "$1" "$2" --watch --port "$3" --theme-dir "$4" \
+      --operation-state "$5" --operation-ack "$6"
+  ' _ "$NODE" "$INJECTOR" "$port" "$THEME_DIR" "$OPERATION_STATE_PATH" "$OPERATION_ACK_PATH" \
+    </dev/null >>"$INJECTOR_LOG" 2>>"$INJECTOR_ERROR_LOG" &
   pid="$!"
-  /bin/sleep 0.15
-  if [ -n "$pid" ] && /bin/kill -0 "$pid" 2>/dev/null; then
-    printf '%s\n' "$pid"
-    return 0
-  fi
+  disown "$pid" 2>/dev/null || true
+  deadline=$((SECONDS + 4))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if [ -n "$pid" ] && injector_identity_is_live "$pid" "$port"; then
+      printf '%s\n' "$pid"
+      return 0
+    fi
+    /bin/sleep 0.15
+  done
+  /bin/kill -TERM "$pid" 2>/dev/null || true
   fail "The injector did not start. See $INJECTOR_ERROR_LOG and $INJECTOR_LOG"
 }
 
@@ -771,6 +879,10 @@ hot_reapply_theme() {
   local injector_mode=""
   local started_at=""
   local codex_pid=""
+  local saved_pid=""
+  local saved_start=""
+  local saved_node=""
+  local saved_injector=""
 
   # A generic HTTP listener is not enough for a hot re-apply: only use the
   # endpoint already verified as belonging to the official Codex process.
@@ -782,10 +894,14 @@ hot_reapply_theme() {
 
   injector_protocol="$(state_field injectorProtocol 2>/dev/null || true)"
   injector_mode="$(state_field injectorMode 2>/dev/null || true)"
-  if [ "$injector_protocol" = "2" ] || [ "$injector_protocol" = "3" ]; then
-    inj_pid="$({ /bin/ps -axo pid=,command= | /usr/bin/awk -v inj="$INJECTOR" -v port="$port" '
-      index($0, inj) && index($0, "--watch") && index($0, "--port " port " --theme-dir ") { print $1; exit }
-    '; } || true)"
+  saved_pid="$(state_field injectorPid 2>/dev/null || true)"
+  saved_start="$(state_field injectorStartedAt 2>/dev/null || true)"
+  saved_node="$(state_field nodePath 2>/dev/null || true)"
+  saved_injector="$(state_field injectorPath 2>/dev/null || true)"
+  if { [ "$injector_protocol" = "2" ] || [ "$injector_protocol" = "3" ]; } \
+    && [ -n "$saved_pid" ] && [ -n "$saved_start" ] \
+    && recorded_injector_process_matches "$saved_pid" "$saved_start" "$saved_node" "$saved_injector" "$port"; then
+    inj_pid="$saved_pid"
   fi
   if ! "$NODE" "$INJECTOR" --once --port "$port" --theme-dir "$THEME_DIR" \
     --timeout-ms "$timeout_ms" "${operation_args[@]}" >/dev/null 2>&1; then
@@ -793,7 +909,7 @@ hot_reapply_theme() {
   fi
 
   # A current watcher reloads theme files itself. Start one only when absent.
-  if [ -n "$inj_pid" ] && /bin/kill -0 "$inj_pid" 2>/dev/null \
+  if [ -n "$inj_pid" ] && injector_identity_is_live "$inj_pid" "$port" \
     && [ "$injector_mode" != "control" ]; then
     mark_state_active || return 1
     write_operation_state success "皮肤已应用" "$operation_token" || return 1
@@ -801,17 +917,19 @@ hot_reapply_theme() {
   fi
   stop_recorded_injector 2>/dev/null || return 1
   inj_pid="$(launch_injector_daemon "$port")"
-  /bin/kill -0 "$inj_pid" 2>/dev/null || return 1
   started_at="$(process_started_at "$inj_pid")"
+  recorded_injector_process_matches "$inj_pid" "$started_at" "$NODE" "$INJECTOR" "$port" \
+    || return 1
   codex_pid="$(codex_main_pids 2>/dev/null | /usr/bin/head -n 1 || true)"
   [ -n "$started_at" ] || started_at="$(/bin/date)"
   write_state "$port" "$inj_pid" "$started_at" "${codex_pid:-0}" active
+  injector_identity_is_live "$inj_pid" "$port" || return 1
   write_operation_state success "皮肤已应用" "$operation_token" || return 1
   return 0
 }
 
 # Always tear down any leftover launchd babysitter for the themed Codex process.
-# Older builds used `launchctl submit` which can relaunch Codex after the user quits
+# Older builds used a transient launchd submission which can relaunch Codex after the user quits
 # or after SwiftBar exits — that is unexpected and unwanted.
 release_codex_launchd_job() {
   /bin/launchctl remove "gui/$(/usr/bin/id -u)/$CODEX_APP_JOB_LABEL" >/dev/null 2>&1 || true
@@ -820,22 +938,45 @@ release_codex_launchd_job() {
 
 launch_codex_with_cdp() {
   local port="$1"
+  local direct_pid=""
   : > "$APP_LOG"
   : > "$APP_ERROR_LOG"
   release_codex_launchd_job
-  # Start as a normal user process (NOT launchctl submit). submit keeps a job
-  # that will restart Codex when the window is closed.
+
+  # New ChatGPT builds can accept the flags only when the signed executable is
+  # launched directly. LaunchServices may silently drop `--args` while still
+  # reporting success, which leaves a normal (non-CDP) process behind.
+  # Direct execution is also a normal user process (not a launchd babysitter).
+  /usr/bin/nohup "$CODEX_EXE" \
+    --remote-debugging-address=127.0.0.1 \
+    --remote-debugging-port="$port" \
+    >>"$APP_LOG" 2>>"$APP_ERROR_LOG" &
+  direct_pid="$!"
+
+  # Give the executable a short window to register. If a process exists, do
+  # not try another launch path: a second `open -na` would create a competing
+  # renderer/9341 endpoint. The caller performs the full CDP wait afterwards.
+  for _ in {1..20}; do
+    codex_is_running && return 0
+    /bin/kill -0 "$direct_pid" 2>/dev/null || break
+    /bin/sleep 0.1
+  done
+
+  codex_is_running && return 0
+  # The executable can be alive while macOS has not yet exposed its process
+  # identity through the normal matcher. Never open a second instance in that
+  # window; the caller will wait for the verified CDP endpoint.
+  if /bin/kill -0 "$direct_pid" 2>/dev/null; then
+    return 0;
+  fi
+
+  # Compatibility fallback for older builds where direct execution is refused
+  # by LaunchServices. This is reached only after the direct process is gone,
+  # so it cannot create a second instance alongside a live direct launch.
   /usr/bin/open -na "$CODEX_BUNDLE" --args \
     --remote-debugging-address=127.0.0.1 \
     --remote-debugging-port="$port" \
     >>"$APP_LOG" 2>>"$APP_ERROR_LOG" || true
-  # Fallback if open failed to pass args on some builds
-  if ! codex_is_running; then
-    /usr/bin/nohup "$CODEX_EXE" \
-      --remote-debugging-address=127.0.0.1 \
-      --remote-debugging-port="$port" \
-      >>"$APP_LOG" 2>>"$APP_ERROR_LOG" &
-  fi
 }
 
 launch_codex_normally() {

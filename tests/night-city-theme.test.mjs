@@ -184,8 +184,8 @@ try {
   const common = await fs.readFile(commonScript, "utf8");
   assert.match(
     common,
-    /inj_pid="\$\(\{[\s\S]*?\/bin\/ps -axo pid=,command= \| \/usr\/bin\/awk[\s\S]*?\} \|\| true\)"/,
-    "hot reapply must tolerate ps SIGPIPE after awk finds the first watcher under pipefail.",
+    /saved_pid="\$\(state_field injectorPid[\s\S]*?recorded_injector_process_matches "\$saved_pid"/,
+    "hot reapply must adopt a watcher only when the persisted PID identity matches.",
   );
   assert.match(
     common,

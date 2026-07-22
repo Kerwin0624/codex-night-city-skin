@@ -28,11 +28,27 @@ if [ -f "$STATE_PATH" ]; then
   PORT="$(state_field port)"
 fi
 LIVE="false"
-if [ -f "$STATE_PATH" ] && verified_cdp_endpoint "$PORT"; then
-  "$NODE" "$INJECTOR" --verify --port "$PORT" --theme-dir "$THEME_DIR" --timeout-ms 12000 >/dev/null
-  LIVE="true"
+WATCHER_LIVE="false"
+watcher_pid=""
+if [ -f "$STATE_PATH" ]; then
+  watcher_pid="$(state_field injectorPid 2>/dev/null || true)"
+  watcher_start="$(state_field injectorStartedAt 2>/dev/null || true)"
+  watcher_node="$(state_field nodePath 2>/dev/null || true)"
+  watcher_injector="$(state_field injectorPath 2>/dev/null || true)"
+  if recorded_injector_process_matches "$watcher_pid" "$watcher_start" \
+    "$watcher_node" "$watcher_injector" "$PORT"; then
+    WATCHER_LIVE="true"
+  fi
 fi
-[ "$REQUIRE_LIVE" = "false" ] || [ "$LIVE" = "true" ] || fail "No verified live Dream Skin session is active."
+if [ -f "$STATE_PATH" ] && verified_cdp_endpoint "$PORT"; then
+  if [ "$REQUIRE_LIVE" = "true" ] && [ "$WATCHER_LIVE" != "true" ]; then
+    fail "The renderer endpoint is present, but the recorded injector watcher is not alive."
+  fi
+  "$NODE" "$INJECTOR" --verify --port "$PORT" --theme-dir "$THEME_DIR" --timeout-ms 12000 >/dev/null
+  [ "$WATCHER_LIVE" = "true" ] && LIVE="true"
+fi
+[ "$REQUIRE_LIVE" = "false" ] || [ "$LIVE" = "true" ] \
+  || fail "No verified live Dream Skin session is active (renderer or watcher identity is missing)."
 
 "$NODE" -e '
   const payload = JSON.parse(process.argv[1]);
@@ -48,6 +64,7 @@ fi
     modifiesAppAsar: false,
     live: process.argv[7] === "true",
     port: Number(process.argv[8]),
+    watcherAlive: process.argv[9] === "true",
     theme: {
       id: payload.themeId,
       name: payload.themeName,
@@ -56,4 +73,4 @@ fi
     },
   };
   console.log(JSON.stringify(result, null, 2));
-' "$PAYLOAD_JSON" "$SKIN_VERSION" "$(/usr/bin/uname -m)" "$CODEX_VERSION" "$CODEX_TEAM_ID" "$NODE_VERSION" "$LIVE" "$PORT"
+' "$PAYLOAD_JSON" "$SKIN_VERSION" "$(/usr/bin/uname -m)" "$CODEX_VERSION" "$CODEX_TEAM_ID" "$NODE_VERSION" "$LIVE" "$PORT" "$WATCHER_LIVE"

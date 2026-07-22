@@ -10,6 +10,7 @@ record_start_exit() {
   local code="$1"
   local line="$2"
   local current_session=""
+  release_start_lock || true
   [ -z "${VERIFY_OUTPUT:-}" ] || /bin/rm -f "$VERIFY_OUTPUT"
   [ "$code" -ne 0 ] || return 0
   [ "$OPERATION_FINISHED" != "true" ] || return 0
@@ -46,6 +47,7 @@ case "$PORT" in ''|*[!0-9]*) fail "Invalid port: $PORT" ;; esac
 [ "$PORT" -ge 1024 ] && [ "$PORT" -le 65535 ] || fail "Port must be between 1024 and 65535."
 
 ensure_state_root
+acquire_start_lock
 if [ "$FOREGROUND_INJECTOR" != "true" ]; then
   OPERATION_TOKEN="$(new_operation_token)"
   write_operation_state applying "正在应用皮肤" "$OPERATION_TOKEN" \
@@ -113,6 +115,7 @@ if [ "$DEBUG_READY" = "false" ]; then
 fi
 
 if [ "$FOREGROUND_INJECTOR" = "true" ]; then
+  release_start_lock
   exec "$NODE" "$INJECTOR" --watch --port "$PORT" --theme-dir "$THEME_DIR" \
     --operation-state "$OPERATION_STATE_PATH" --operation-ack "$OPERATION_ACK_PATH"
 fi
@@ -124,6 +127,8 @@ fi
 /bin/kill -0 "$INJECTOR_PID" 2>/dev/null || fail "The injector exited during startup. See $INJECTOR_ERROR_LOG"
 INJECTOR_STARTED_AT="$(process_started_at "$INJECTOR_PID")"
 [ -n "$INJECTOR_STARTED_AT" ] || fail "Could not record the injector process start time."
+recorded_injector_process_matches "$INJECTOR_PID" "$INJECTOR_STARTED_AT" "$NODE" "$INJECTOR" "$PORT" \
+  || fail "The injector identity could not be verified; active state was not committed."
 CODEX_PID="$(codex_main_pids | /usr/bin/head -n 1)"
 write_state "$PORT" "$INJECTOR_PID" "$INJECTOR_STARTED_AT" "$CODEX_PID"
 
@@ -165,6 +170,16 @@ if [ "$verify_code" -ne 0 ]; then
   fail "Injection verification failed. The injector was stopped; see $INJECTOR_ERROR_LOG"
 fi
 cleanup_verify_output
+
+# A successful one-shot renderer probe is not enough: the watcher must still
+# be alive under the exact PID/path/start-time tuple that will reapply after a
+# renderer reload or a future ChatGPT update.
+recorded_injector_process_matches "$INJECTOR_PID" "$INJECTOR_STARTED_AT" "$NODE" "$INJECTOR" "$PORT" \
+  || {
+    stop_recorded_injector || true
+    mark_state_stale || true
+    fail "The renderer verified once but the injector watcher is no longer alive."
+  }
 
 mark_state_active || fail "Could not commit the verified active skin state."
 write_operation_state success "皮肤已应用" "$OPERATION_TOKEN" \
